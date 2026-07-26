@@ -14,7 +14,13 @@ VISIBILITY_STATES = (VISIBLE, HOMEPAGE_HIDDEN, HIDDEN)
 
 # output_slug -> (short title, gallery aria-label, asset folder, is_home)
 GALLERIES = {
-    "index": ("Ryan Filgas", "Narrative Portraiture", "narrative-portraiture", True),
+    # "index": ("Ryan Filgas", "Narrative Portraiture", "narrative-portraiture", True),
+       "narrative-portraiture": (
+        "Narrative Portraiture",
+        "Narrative Portraiture",
+        "narrative-portraiture",
+        False,
+    ),
     "landscape": ("Landscape", "Landscape", "landscape", False),
     "arial-silks": ("Aerial Silks", "Aerial Silks", "arial-silks", False),
     "free-flight": ("Free Flight", "Free Flight", "free-flight", False),
@@ -43,7 +49,8 @@ REDIRECTS = {
 
 # label, page slug (slug maps to either index.html or <slug>/)
 NAV_ART = [
-    ("Narrative Portraiture", "index"),
+    # ("Narrative Portraiture", "index"),
+    ("Narrative Portraiture", "narrative-portraiture"),
     ("Landscape", "landscape"),
     ("Aerial Silks", "arial-silks"),
     ("Free Flight", "free-flight"),
@@ -85,6 +92,7 @@ PAGE_VISIBILITY = {
     "insights": "visible",
     "landscape": "visible",
     "mt-bachelor": "visible",
+    "narrative-portraiture": "visible",
     "scott-maria-engagement": "homepage_hidden",
     "second-shooting-lovio-coley": "homepage_hidden",
     "work": "visible",
@@ -93,8 +101,8 @@ PAGE_VISIBILITY = {
 
 
 def page_target(slug: str) -> str:
-    if slug == "index":
-        return "index.html"
+    # if slug == "index":
+    #     return "index.html"
     if slug in {"blog", "insights"}:
         return f"{slug}/"
     return f"{slug}/"

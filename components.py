@@ -103,7 +103,7 @@ def header(active="", prefix="", visibility=None):
         for t, h, icon in SOCIAL_LINKS
     )
     return f"""  <header class="site-header">
-    <a class="logo" href="{prefix}index.html" aria-label="Ryan Filgas home"><img src="{prefix}assets/logo.png" alt="RYAN FILGAS"></a>
+    <a class="logo" href="{prefix}narrative-portraiture/" aria-label="Ryan Filgas home"><img src="{prefix}assets/logo.png" alt="RYAN FILGAS"></a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">
       <span class="menu-toggle-line"></span>
       <span class="menu-toggle-line"></span>

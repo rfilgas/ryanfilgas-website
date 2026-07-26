@@ -79,6 +79,21 @@ def build_text_pages():
         output_path.write_text(html, encoding="utf-8")
         print(f"{output_path.relative_to(ROOT)}: text page")
 
+def build_homepage():
+    html = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="0; url=narrative-portraiture/">
+<link rel="canonical" href="narrative-portraiture/">
+<title>Ryan Filgas</title>
+</head>
+<body>
+<p><a href="narrative-portraiture/">Continue to Narrative Portraiture</a></p>
+</body>
+</html>
+"""
+    (ROOT / "index.html").write_text(html, encoding="utf-8")
 
 def build_redirects():
     for slug, target in content.REDIRECTS.items():
@@ -101,6 +116,7 @@ def main():
     build_galleries()
     build_text_pages()
     build_redirects()
+    build_homepage()
     print("build complete")
 
 
