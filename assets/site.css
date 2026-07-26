@@ -7,6 +7,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html, body { overscroll-behavior-x: none; }
 body { margin: 0; background: #fff; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
@@ -182,8 +183,8 @@ a:focus-visible {
   cursor: pointer;
 }
 
-/* Fullscreen mobile viewer controls (hidden on desktop, shown in the
-   max-width: 699px block below) */
+/* Fullscreen mobile viewer controls (hidden by default, shown in the
+   touch-capability media query below) */
 .gallery-selected-close,
 .gallery-selected-arrow {
   display: none;
@@ -475,8 +476,36 @@ a:focus-visible {
     padding: 8px 10px 12px;
   }
 
-  /* Fullscreen photo viewer: covers the whole viewport, no header/footer/
-     thumbnail-list chrome, just the photo + close button + swipe/tap arrows. */
+  .content-page {
+    margin-left: 0;
+    max-width: 100%;
+    padding: 20px 16px 28px;
+  }
+  .content-page h1 { font-size: 30px; line-height: 36px; }
+  .content-page h2 { font-size: 22px; }
+  .content-hero { max-width: 100%; }
+  .content-page-split { grid-template-columns: 1fr; gap: 16px; }
+  .about-art-page { min-height: auto; }
+  .about-art-page .content-page-split-body {
+    max-height: none;
+    overflow: visible;
+  }
+  .about-art-page .content-hero { max-height: none; }
+  .home-page-sections {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 26px;
+  }
+  .post-index .post-list { grid-template-columns: 1fr; gap: 18px; }
+}
+
+/* Fullscreen mobile photo viewer: covers the whole viewport, no header/footer/
+   thumbnail-list chrome, just the photo + close button + swipe/tap arrows.
+   Keyed off touch capability (matches isTouchDevice()/useFullscreenViewer()
+   in gallery.js) rather than viewport width, so it stays correct in
+   landscape orientation where phone widths exceed the 699px breakpoint
+   used for the general responsive layout above. */
+@media (hover: none), (pointer: coarse) {
   .gallery-selected {
     position: fixed;
     inset: 0;
@@ -543,8 +572,7 @@ a:focus-visible {
     font-size: 22px;
     line-height: 1;
   }
-  /* this button should be reltive to the photo, not the screen */
-
+  /* this button should be relative to the photo, not the screen */
 
   .gallery-selected-close {
     display: flex;
@@ -564,26 +592,4 @@ a:focus-visible {
     line-height: 1;
     cursor: pointer;
   }
-
-  .content-page {
-    margin-left: 0;
-    max-width: 100%;
-    padding: 20px 16px 28px;
-  }
-  .content-page h1 { font-size: 30px; line-height: 36px; }
-  .content-page h2 { font-size: 22px; }
-  .content-hero { max-width: 100%; }
-  .content-page-split { grid-template-columns: 1fr; gap: 16px; }
-  .about-art-page { min-height: auto; }
-  .about-art-page .content-page-split-body {
-    max-height: none;
-    overflow: visible;
-  }
-  .about-art-page .content-hero { max-height: none; }
-  .home-page-sections {
-    grid-template-columns: 1fr;
-    gap: 14px;
-    margin-bottom: 26px;
-  }
-  .post-index .post-list { grid-template-columns: 1fr; gap: 18px; }
 }
