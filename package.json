@@ -2,7 +2,8 @@
   "name": "ryanfilgas-website-tests",
   "private": true,
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "visibility": "python3 visibility_console.py"
   },
   "devDependencies": {
     "@playwright/test": "^1.61.1"

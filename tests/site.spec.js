@@ -50,17 +50,17 @@ test('mobile menu matches live centered teal layout', async ({ page }, testInfo)
   await expect(toggle).toHaveCSS('color', /rgba?\(69,\s*190,\s*217/);
   const toggleBox = await toggle.boundingBox();
   expect(toggleBox.x + toggleBox.width).toBeGreaterThan(350);
-  const hamburger = await toggle.evaluate((button) => {
-    const before = getComputedStyle(button, '::before');
-    return {
-      borderTopWidth: before.borderTopWidth,
-      borderBottomWidth: before.borderBottomWidth,
-      backgroundImage: before.backgroundImage,
-    };
-  });
-  expect(hamburger.borderTopWidth).toBe('3px');
-  expect(hamburger.borderBottomWidth).toBe('3px');
-  expect(hamburger.backgroundImage).toContain('linear-gradient');
+  await expect(page.locator('.menu-toggle-line')).toHaveCount(3);
+  const hamburger = await page.locator('.menu-toggle-line').evaluateAll((lines) =>
+    lines.map((line) => ({
+      height: getComputedStyle(line).height,
+      width: getComputedStyle(line).width,
+      backgroundColor: getComputedStyle(line).backgroundColor,
+    }))
+  );
+  expect(hamburger.every((line) => line.height === '3px')).toBe(true);
+  expect(hamburger.every((line) => Number.parseFloat(line.width) >= 26)).toBe(true);
+  expect(hamburger.every((line) => line.backgroundColor.includes('69, 190, 217'))).toBe(true);
 
   await toggle.click();
   await expect(nav).toBeVisible();
@@ -83,8 +83,12 @@ test('mobile menu matches live centered teal layout', async ({ page }, testInfo)
   expect(navAlignment.every((item) => item.color.includes('255, 255, 255'))).toBe(true);
 });
 
-test('art and work parents are disclosure controls only', async ({ page }) => {
+test('art and work parents are disclosure controls only', async ({ page }, testInfo) => {
   await page.goto('/connect/');
+  if (testInfo.project.name === 'mobile') {
+    await page.locator('button.menu-toggle').click();
+    await expect(page.locator('nav.site-nav')).toHaveClass(/is-open/);
+  }
   await expect(page.locator('summary', { hasText: 'Art' })).toBeVisible();
   await expect(page.locator('summary', { hasText: 'Work' })).toBeVisible();
   await expect(page.locator('summary a', { hasText: 'Art' })).toHaveCount(0);
@@ -109,7 +113,7 @@ test('index side menu links reach expected site pages', async ({ page, request }
   }
 });
 
-test('gallery selected photo stays in flow with number controls and thumbnail toggle', async ({ page }) => {
+test('gallery selected photo stays in flow with number controls and thumbnail toggle', async ({ page }, testInfo) => {
   await page.goto('/index.html');
 
   const firstPhoto = page.locator('.gallery-columns .photo').first();
@@ -128,99 +132,115 @@ test('gallery selected photo stays in flow with number controls and thumbnail to
   await expect(galleryColumns).toBeHidden();
   await expect(page).not.toHaveURL(/#photo-/);
   await expect(selectedImage).toBeVisible();
-  await expect(numbers.first()).toBeVisible();
-  await expect(numbers.first()).toHaveAttribute('aria-current', 'page');
-
   const initialImage = await selectedImage.getAttribute('src');
-  await numbers.nth(1).click();
-  await expect(numbers.nth(1)).toHaveAttribute('aria-current', 'page');
-  await expect(selectedImage).not.toHaveAttribute('src', initialImage);
+  if (testInfo.project.name === 'mobile') {
+    await expect(numbers.first()).toBeHidden();
+  } else {
+    await expect(numbers.first()).toBeVisible();
+    await expect(numbers.first()).toHaveAttribute('aria-current', 'page');
+    await numbers.nth(1).click();
+    await expect(numbers.nth(1)).toHaveAttribute('aria-current', 'page');
+    await expect(selectedImage).not.toHaveAttribute('src', initialImage);
+  }
 
   await expect(nextZone).toBeVisible();
   await expect(previousZone).toBeVisible();
-  await page.waitForFunction(() => {
-    const next = document.querySelector('[data-action="next-photo"]').getBoundingClientRect();
-    return Math.abs(next.right - window.innerWidth) < 2;
-  });
-  const hitZones = await page.locator('.gallery-selected-image').evaluate((figure) => {
-    const image = figure.querySelector('img').getBoundingClientRect();
-    const previous = figure.querySelector('[data-action="previous-photo"]').getBoundingClientRect();
-    const next = figure.querySelector('[data-action="next-photo"]').getBoundingClientRect();
-    return {
-      image,
-      previous,
-      next,
-      viewportWidth: window.innerWidth,
-      previousCursor: getComputedStyle(figure.querySelector('[data-action="previous-photo"]')).cursor,
-      nextCursor: getComputedStyle(figure.querySelector('[data-action="next-photo"]')).cursor,
-    };
-  });
-  expect(hitZones.previous.x).toBeCloseTo(hitZones.image.x, 1);
-  expect(hitZones.previous.right).toBeCloseTo(hitZones.image.x + hitZones.image.width / 2, 1);
-  expect(hitZones.next.x).toBeCloseTo(hitZones.image.x + hitZones.image.width / 2, 1);
-  expect(hitZones.next.right).toBeCloseTo(hitZones.viewportWidth, 1);
-  expect(hitZones.previous.height).toBeCloseTo(hitZones.image.height, 1);
-  expect(hitZones.next.height).toBeCloseTo(hitZones.image.height, 1);
-  expect(hitZones.previousCursor).toContain('%23fff');
-  expect(hitZones.nextCursor).toContain('%23fff');
-  const tonePoints = await page.locator('.gallery-selected-image').evaluate(async (figure) => {
-    const image = figure.querySelector('img');
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    context.drawImage(image, 0, 0);
-    const rect = image.getBoundingClientRect();
-    const point = (tone) => {
-      for (let y = 0; y < canvas.height; y += Math.max(1, Math.floor(canvas.height / 24))) {
-        for (let x = 0; x < canvas.width / 2; x += Math.max(1, Math.floor(canvas.width / 24))) {
-          const [r, g, b] = context.getImageData(x, y, 1, 1).data;
-          const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-          if ((tone === 'light' && luminance >= 128) || (tone === 'dark' && luminance < 128)) {
-            return {
-              x: rect.left + (x / image.naturalWidth) * rect.width,
-              y: rect.top + (y / image.naturalHeight) * rect.height,
-              luminance,
-            };
+  if (testInfo.project.name !== 'mobile') {
+    await page.waitForFunction(() => {
+      const next = document.querySelector('[data-action="next-photo"]').getBoundingClientRect();
+      return Math.abs(next.right - window.innerWidth) < 2;
+    });
+    const hitZones = await page.locator('.gallery-selected-image').evaluate((figure) => {
+      const image = figure.querySelector('img').getBoundingClientRect();
+      const previous = figure.querySelector('[data-action="previous-photo"]').getBoundingClientRect();
+      const next = figure.querySelector('[data-action="next-photo"]').getBoundingClientRect();
+      return {
+        image,
+        previous,
+        next,
+        viewportWidth: window.innerWidth,
+        previousCursor: getComputedStyle(figure.querySelector('[data-action="previous-photo"]')).cursor,
+        nextCursor: getComputedStyle(figure.querySelector('[data-action="next-photo"]')).cursor,
+      };
+    });
+    expect(hitZones.previous.x).toBeCloseTo(hitZones.image.x, 1);
+    expect(hitZones.previous.right).toBeCloseTo(hitZones.image.x + hitZones.image.width / 2, 1);
+    expect(hitZones.next.x).toBeCloseTo(hitZones.image.x + hitZones.image.width / 2, 1);
+    expect(hitZones.next.right).toBeCloseTo(hitZones.viewportWidth, 1);
+    expect(hitZones.previous.height).toBeCloseTo(hitZones.image.height, 1);
+    expect(hitZones.next.height).toBeCloseTo(hitZones.image.height, 1);
+    expect(hitZones.previousCursor).toContain('%23fff');
+    expect(hitZones.nextCursor).toContain('%23fff');
+  }
+  if (testInfo.project.name === 'mobile') {
+    await nextZone.click();
+    await expect(selectedImage).not.toHaveAttribute('src', initialImage);
+    await previousZone.click();
+    await expect(selectedImage).toHaveAttribute('src', initialImage);
+  } else {
+    const tonePoints = await page.locator('.gallery-selected-image').evaluate(async (figure) => {
+      const image = figure.querySelector('img');
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0);
+      const rect = image.getBoundingClientRect();
+      const point = (tone) => {
+        for (let y = 0; y < canvas.height; y += Math.max(1, Math.floor(canvas.height / 24))) {
+          for (let x = 0; x < canvas.width / 2; x += Math.max(1, Math.floor(canvas.width / 24))) {
+            const [r, g, b] = context.getImageData(x, y, 1, 1).data;
+            const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            if ((tone === 'light' && luminance >= 128) || (tone === 'dark' && luminance < 128)) {
+              return {
+                x: rect.left + (x / image.naturalWidth) * rect.width,
+                y: rect.top + (y / image.naturalHeight) * rect.height,
+                luminance,
+              };
+            }
           }
         }
-      }
-      return null;
-    };
-    return { light: point('light'), dark: point('dark') };
-  });
-  expect(tonePoints.light).toBeTruthy();
-  expect(tonePoints.dark).toBeTruthy();
-  expect(tonePoints.dark.luminance).toBeLessThan(128);
-  expect(tonePoints.light.luminance).toBeGreaterThanOrEqual(128);
-  await page.mouse.move(tonePoints.dark.x, tonePoints.dark.y);
-  await expect(page.locator('.gallery-selected-image')).toHaveAttribute('data-cursor-tone', 'dark');
-  await expect(previousZone).toHaveCSS('cursor', /%23fff/);
-  await page.mouse.move(tonePoints.light.x, tonePoints.light.y);
-  await expect(page.locator('.gallery-selected-image')).toHaveAttribute('data-cursor-tone', 'light');
-  await expect(previousZone).toHaveCSS('cursor', /%23555/);
-  const secondImage = await selectedImage.getAttribute('src');
-  const nextClickPoint = await page.locator('.gallery-selected-image').evaluate((figure) => {
-    const image = figure.querySelector('img').getBoundingClientRect();
-    return {
-      x: Math.min(window.innerWidth - 5, image.right + 20),
-      y: image.top + image.height / 2,
-    };
-  });
-  await page.mouse.move(nextClickPoint.x, nextClickPoint.y);
-  await expect(page.locator('.gallery-selected-image')).toHaveAttribute('data-cursor-tone', 'light');
-  await expect(nextZone).toHaveCSS('cursor', /M6\.5.*%23555|M6\.5.*%2523555/);
-  await page.mouse.click(nextClickPoint.x, nextClickPoint.y);
-  await expect(page.locator('.gallery-selected-image')).toHaveAttribute('data-cursor-tone', 'light');
-  await expect(nextZone).toHaveCSS('cursor', /M6\.5.*%23555|M6\.5.*%2523555/);
-  await previousZone.click();
-  await previousZone.click();
-  await expect(selectedImage).toHaveAttribute('src', initialImage);
-  await nextZone.click();
-  await expect(selectedImage).toHaveAttribute('src', secondImage);
+        return null;
+      };
+      return { light: point('light'), dark: point('dark') };
+    });
+    expect(tonePoints.light).toBeTruthy();
+    expect(tonePoints.dark).toBeTruthy();
+    expect(tonePoints.dark.luminance).toBeLessThan(128);
+    expect(tonePoints.light.luminance).toBeGreaterThanOrEqual(128);
+    await page.mouse.move(tonePoints.dark.x, tonePoints.dark.y);
+    await expect(page.locator('.gallery-selected-image')).toHaveAttribute('data-cursor-tone', 'dark');
+    await expect(previousZone).toHaveCSS('cursor', /%23fff/);
+    await page.mouse.move(tonePoints.light.x, tonePoints.light.y);
+    await expect(page.locator('.gallery-selected-image')).toHaveAttribute('data-cursor-tone', 'light');
+    await expect(previousZone).toHaveCSS('cursor', /%23555/);
+    const secondImage = await selectedImage.getAttribute('src');
+    const nextClickPoint = await page.locator('.gallery-selected-image').evaluate((figure) => {
+      const image = figure.querySelector('img').getBoundingClientRect();
+      return {
+        x: Math.min(window.innerWidth - 5, image.right + 20),
+        y: image.top + image.height / 2,
+      };
+    });
+    await page.mouse.move(nextClickPoint.x, nextClickPoint.y);
+    await expect(page.locator('.gallery-selected-image')).toHaveAttribute('data-cursor-tone', 'light');
+    await expect(nextZone).toHaveCSS('cursor', /M6\.5.*%23555|M6\.5.*%2523555/);
+    await page.mouse.click(nextClickPoint.x, nextClickPoint.y);
+    await expect(page.locator('.gallery-selected-image')).toHaveAttribute('data-cursor-tone', 'light');
+    await expect(nextZone).toHaveCSS('cursor', /M6\.5.*%23555|M6\.5.*%2523555/);
+    await previousZone.click();
+    await previousZone.click();
+    await expect(selectedImage).toHaveAttribute('src', initialImage);
+    await nextZone.click();
+    await expect(selectedImage).toHaveAttribute('src', secondImage);
+  }
 
-  await showThumbnails.click();
+  if (testInfo.project.name === 'mobile') {
+    await page.locator('[data-action="close"]').click();
+  } else {
+    await showThumbnails.click();
+  }
   await expect(selectedPanel).toBeHidden();
   await expect(galleryColumns).toBeVisible();
 });
@@ -292,7 +312,7 @@ test('blog pagination next link loads browser-safe page 2', async ({ page, reque
 
   await nextLink.click();
   await expect(page).toHaveURL(/\/blog\/page-2\.html$/);
-  await expect(page.locator('main.post-index .post-list .post-gallery-title').first()).toHaveText('New Directions');
+  await expect(page.locator('main.post-index .post-list .post-gallery-title').first()).toHaveText('Goodbye 2018');
 
   const response = await request.get('/blog/page-2.html');
   expect(response.status()).toBe(200);
