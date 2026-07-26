@@ -28,6 +28,7 @@ build.py                 # generates galleries, text pages, redirects
 generate_insights.py     # generates the blog (listing + articles + tag pages)
 components.py            # shared HTML: side menu, page shell, gallery markup (single source of truth)
 content.py              # page registry — declare pages here
+visibility_console.py    # local UI to toggle page visibility states
 content/                # editable page bodies (about-*, connect, ...)
 assets/
   site.css              # all styling
@@ -78,8 +79,8 @@ To reorder, just renumber the filename prefixes.
    "my-gallery": ("Short Title", "Gallery Heading", "my-gallery", False),
    #  output slug   nav/title       aria-label / on-page heading   folder   is_home
    ```
-3. Add it to the side menu in `components.py` — put a `("Label", "my-gallery/")`
-   tuple in `ART_CHILDREN` or `WORK_CHILDREN` (or `MAIN_LINKS` for a top-level item).
+3. Add it to the side menu lists in `content.py` — `NAV_ART`, `NAV_WORK`, or
+   `NAV_MAIN`.
 4. Run `python3 build.py`.
 
 ### Add a text page (like About / Connect)
@@ -90,8 +91,29 @@ To reorder, just renumber the filename prefixes.
    ```python
    "<slug>": ("Page Title", "Meta description for search engines"),
    ```
-3. Add it to the side menu in `components.py` (`MAIN_LINKS`).
+3. Add it to the side menu lists in `content.py` (`NAV_MAIN`, `NAV_ART`, or
+   `NAV_WORK`) if needed.
 4. Run `python3 build.py`.
+
+### Toggle page visibility with a local UI
+
+Use the visibility console when you want to show/hide pages without manual edits:
+
+```bash
+npm run visibility
+```
+
+Then open `http://localhost:8140/` and choose one of:
+- `Visible (homepage + navigation)`
+- `Hide from homepage only`
+- `Hide from homepage + navigation`
+
+When you click **Save + Rebuild**, the console:
+1. Updates `PAGE_VISIBILITY` in `content.py`
+2. Runs `python3 build.py`
+3. Runs `python3 generate_insights.py`
+
+New pages added to the registry are auto-seeded as `visible` in the console.
 
 ### Add a redirect
 
@@ -167,10 +189,12 @@ Notes:
 
 ## The side menu
 
-The fixed left side menu is defined once in `components.py` (`ART_CHILDREN`,
-`WORK_CHILDREN`, `MAIN_LINKS`, `SOCIAL_LINKS`) and rendered on every page. On
+The fixed left side menu is built from `NAV_ART`, `NAV_WORK`, and `NAV_MAIN`
+in `content.py`, rendered through `components.py` on every page. Social links
+remain in `components.py` (`SOCIAL_LINKS`). On
 screens narrower than 700px it collapses behind a "Menu" button; the toggle logic
-lives in `assets/gallery.js`. Edit the menu in one place and rerun the generators.
+lives in `assets/gallery.js`. Edit nav lists/visibility in `content.py` and rerun
+the generators.
 
 ## Tests
 

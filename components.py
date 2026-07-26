@@ -9,27 +9,11 @@ and nav href is prefixed with it, so the same nav works at any depth.
 """
 from html import escape
 
+import content
+
 # ── Navigation: single source of truth for the side menu ──────────────
 # Parent labels ("Art", "Work") are disclosure controls only; navigation
 # happens through their child links.
-ART_CHILDREN = [
-    ("Narrative Portraiture", "index.html"),
-    ("Landscape", "landscape/"),
-    ("Aerial Silks", "arial-silks/"),
-    ("Free Flight", "free-flight/"),
-    ("Digital Art", "digital-art/"),
-]
-WORK_CHILDREN = [
-    ("Happy Hour", "editorial-happy-hour/"),
-    ("Arch-Interiors", "architecture-interior/"),
-    ("Arch-Exteriors", "architecture-exterior/"),
-]
-MAIN_LINKS = [
-    ("About Me (Art)", "about-me-art/"),
-    ("About Me (SWE)", "about-software-engineering/"),
-    ("Connect", "connect/"),
-    ("Insights", "insights/"),
-]
 SOCIAL_LINKS = [
     ("Email", "mailto:ryan@ryanfilgas.com", "email"),
     ("LinkedIn", "https://www.linkedin.com/pub/ryan-filgas/7a/650/725", "linkedin"),
@@ -43,12 +27,39 @@ def _href(target, prefix):
     return prefix + target
 
 
+def _visibility_state(slug, visibility):
+    state = visibility.get(slug, content.VISIBLE)
+    if state not in content.VISIBILITY_STATES:
+        return content.VISIBLE
+    return state
+
+
+def _build_nav_links(nav_items, visibility):
+    links = []
+    for label, slug in nav_items:
+        if _visibility_state(slug, visibility) != content.VISIBLE:
+            continue
+        links.append((label, content.page_target(slug), slug))
+    return links
+
+
+def navigation_groups(visibility=None):
+    visibility = visibility or content.PAGE_VISIBILITY
+    return {
+        "art": _build_nav_links(content.NAV_ART, visibility),
+        "work": _build_nav_links(content.NAV_WORK, visibility),
+        "main": _build_nav_links(content.NAV_MAIN, visibility),
+    }
+
+
 def _link(label, target, active, prefix):
     current = ' aria-current="page"' if target == active else ""
     return f'<a href="{_href(target, prefix)}"{current}>{escape(label)}</a>'
 
 
 def _submenu(label, children, active, prefix):
+    if not children:
+        return ""
     is_open = any(target == active for _, target in children)
     open_attr = " open" if is_open else ""
     items = "".join(
@@ -81,11 +92,12 @@ def _social_icon(kind):
     )
 
 
-def header(active="", prefix=""):
+def header(active="", prefix="", visibility=None):
     """Site header + fixed side menu, identical on every page."""
-    art = _submenu("Art", ART_CHILDREN, active, prefix)
-    work = _submenu("Work", WORK_CHILDREN, active, prefix)
-    main = "".join(f"<li>{_link(t, h, active, prefix)}</li>" for t, h in MAIN_LINKS)
+    groups = navigation_groups(visibility)
+    art = _submenu("Art", [(t, h) for t, h, _ in groups["art"]], active, prefix)
+    work = _submenu("Work", [(t, h) for t, h, _ in groups["work"]], active, prefix)
+    main = "".join(f"<li>{_link(t, h, active, prefix)}</li>" for t, h, _ in groups["main"])
     social = "".join(
         f'<a class="social-link" href="{_href(h, prefix)}" aria-label="{escape(t, quote=True)}"><span class="sr-only">{escape(t)}</span>{_social_icon(icon)}</a>'
         for t, h, icon in SOCIAL_LINKS
@@ -110,7 +122,7 @@ def header(active="", prefix=""):
   </header>"""
 
 
-def document(*, title, description, body, active="", prefix="", title_suffix=True):
+def document(*, title, description, body, active="", prefix="", title_suffix=True, visibility=None):
     """Wrap page ``body`` (everything inside <body> after the header) in the
     full HTML shell. ``body`` should be the <main>/<section> markup."""
     full_title = f"{escape(title)} | Ryan Filgas" if title_suffix else escape(title)
@@ -126,12 +138,45 @@ def document(*, title, description, body, active="", prefix="", title_suffix=Tru
   <script src="{prefix}assets/gallery.js" defer></script>
 </head>
 <body>
-{header(active, prefix)}
+{header(active, prefix, visibility=visibility)}
 {body}
   <div class="site-copyright">© RYAN FILGAS. ALL RIGHTS RESERVED</div>
 </body>
 </html>
 """
+
+
+def homepage_sections(prefix="", visibility=None):
+    """Homepage link lists for quickly surfacing all active pages."""
+    visibility = visibility or content.PAGE_VISIBILITY
+    groups = navigation_groups(visibility)
+
+    def render_group(title, items):
+        filtered = []
+        for label, target, slug in items:
+            if slug == "index":
+                continue
+            if _visibility_state(slug, visibility) != content.VISIBLE:
+                continue
+            filtered.append((label, target))
+        if not filtered:
+            return ""
+        links = "".join(
+            f'<li><a href="{_href(target, prefix)}">{escape(label)}</a></li>' for label, target in filtered
+        )
+        return (
+            f'<section class="home-page-group"><h2>{escape(title)}</h2>'
+            f'<ul class="home-page-links">{links}</ul></section>'
+        )
+
+    art = render_group("Art", groups["art"])
+    work = render_group("Work", groups["work"])
+    main = render_group("More", groups["main"])
+
+    return (
+        '  <section class="home-page-sections" aria-label="Site sections">'
+        f"{art}{work}{main}</section>"
+    )
 
 
 def gallery_main(label, photos, prefix=""):

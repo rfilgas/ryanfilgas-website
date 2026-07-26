@@ -4,7 +4,7 @@ module.exports = defineConfig({
   testDir: './tests',
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:8137',
-    browserName: 'chromium',
+    browserName: process.env.PLAYWRIGHT_BROWSER || 'firefox',
   },
   projects: [
     {

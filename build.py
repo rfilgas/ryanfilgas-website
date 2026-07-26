@@ -47,6 +47,8 @@ def build_galleries():
         prefix = "" if is_home else "../"
         photos = gallery_photos(folder)
         body = components.gallery_main(label, photos, prefix)
+        if is_home:
+            body = body + "\n" + components.homepage_sections(prefix=prefix)
         html = components.document(
             title=title,
             description=DESCRIPTION,
@@ -54,6 +56,7 @@ def build_galleries():
             active="index.html" if is_home else f"{slug}/",
             prefix=prefix,
             title_suffix=not is_home,
+            visibility=content.PAGE_VISIBILITY,
         )
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(html, encoding="utf-8")
@@ -70,6 +73,7 @@ def build_text_pages():
             body="  " + body,
             active=f"{slug}/",
             prefix="../",
+            visibility=content.PAGE_VISIBILITY,
         )
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(html, encoding="utf-8")

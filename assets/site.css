@@ -338,6 +338,35 @@ a:focus-visible {
 .post-gallery img { display: block; width: 100%; height: auto; }
 .post-video-link { margin: 14px 0; }
 
+.home-page-sections {
+  margin: 18px 0 42px;
+  padding: 0 0 0 4px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.home-page-group h2 {
+  margin: 0 0 8px;
+  font-family: var(--heading-font);
+  font-size: 15px;
+  line-height: 1.2;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.home-page-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-page-links li {
+  margin-bottom: 4px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.home-page-links a { text-decoration: none; }
+.home-page-links a:hover,
+.home-page-links a:focus-visible { text-decoration: underline; }
+
 @media (max-width: 699px) {
   .site-header {
     position: static;   /* was inheriting `fixed` from the base rule — put it back in flow */
@@ -551,5 +580,10 @@ a:focus-visible {
     overflow: visible;
   }
   .about-art-page .content-hero { max-height: none; }
+  .home-page-sections {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 26px;
+  }
   .post-index .post-list { grid-template-columns: 1fr; gap: 18px; }
 }
