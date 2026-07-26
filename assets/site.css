@@ -368,7 +368,7 @@ a:focus-visible {
 .home-page-links a:hover,
 .home-page-links a:focus-visible { text-decoration: underline; }
 
-@media (max-width: 699px) {
+@media (max-width: 699px), (hover: none) and (pointer: coarse) {
   .site-header {
     position: static;   /* was inheriting `fixed` from the base rule — put it back in flow */
     top: 0;

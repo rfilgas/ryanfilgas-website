@@ -300,9 +300,24 @@ const sizeSelection = (image = selectedImage) => {
 
   thumbnails.addEventListener('click', showThumbnails);
 
+
   if (closeButton) {
     closeButton.addEventListener('click', showThumbnails);
   }
+
+  selectedPanel.addEventListener('click', event => {
+    if (!useFullscreenViewer() || selected < 0) return;
+
+    const clickedInsidePhoto =
+      event.target.closest('.gallery-selected-image img');
+
+    const clickedControl =
+      event.target.closest('button');
+
+    if (!clickedInsidePhoto && !clickedControl) {
+      showThumbnails();
+    }
+  });
 
   previousZone.addEventListener('click', () => {
     renderSelection(selected - 1);
