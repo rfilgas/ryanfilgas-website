@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import components
+import site_meta
 
 ROOT = Path(__file__).resolve().parent
 PUBLISH_MAP_PATH = ROOT / "content" / "posts" / ".publish-map.json"
@@ -388,6 +389,7 @@ def main() -> None:
         print(f"Articles removed from publish map: {len(removed_paths)}")
     print(f"Tag pages rewritten: {len(tag_registry)}")
     print("Index pages rewritten: 3 (insights/, blog/, page-2 route)")
+    site_meta.write_site_meta()
 
 
 if __name__ == "__main__":

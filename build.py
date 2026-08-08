@@ -13,6 +13,7 @@ from pathlib import Path
 
 import components
 import content
+import site_meta
 
 ROOT = Path(__file__).resolve().parent
 IMAGE_EXTS = {".jpg", ".jpeg", ".png"}
@@ -117,6 +118,7 @@ def main():
     build_text_pages()
     build_redirects()
     build_homepage()
+    site_meta.write_site_meta()
     print("build complete")
 
 

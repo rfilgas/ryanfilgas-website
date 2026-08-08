@@ -294,6 +294,20 @@ test('connect page exposes mailto link and no contact form', async ({ page }) =>
   await expect(page.locator('form')).toHaveCount(0);
 });
 
+test('robots points Google at the sitemap and the sitemap lists canonical pages', async ({ request }) => {
+  const robots = await request.get('/robots.txt');
+  expect(robots.status()).toBe(200);
+  const robotsText = await robots.text();
+  expect(robotsText).toContain('Sitemap: https://www.ryanfilgas.com/sitemap.xml');
+
+  const sitemap = await request.get('/sitemap.xml');
+  expect(sitemap.status()).toBe(200);
+  const sitemapText = await sitemap.text();
+  expect(sitemapText).toContain('<loc>https://www.ryanfilgas.com/narrative-portraiture/</loc>');
+  expect(sitemapText).toContain('<loc>https://www.ryanfilgas.com/about-me-art/</loc>');
+  expect(sitemapText).toContain('<loc>https://www.ryanfilgas.com/insights/</loc>');
+});
+
 test('blog index links to articles that render with shared navigation', async ({ page }) => {
   await page.goto('/insights/');
   const articleLink = page.locator('.post-list .post-gallery-link').first();
@@ -319,4 +333,3 @@ test('blog pagination next link loads browser-safe page 2', async ({ page, reque
   const html = await response.text();
   expect(html).toContain('New Directions');
 });
-
