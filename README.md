@@ -21,6 +21,8 @@ python3 -m http.server 8137
 Both generators are idempotent — run them any time; they overwrite the generated
 HTML in place.
 
+Both commands also refresh `sitemap.xml` and `robots.txt`.
+
 ## How it's organized
 
 ```
